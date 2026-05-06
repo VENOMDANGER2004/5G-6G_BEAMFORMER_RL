@@ -1,0 +1,10 @@
+name: "telecom_array"
+version: "1.0.0"
+description: "6G Beamformer Environment tracking tasks"
+tasks:
+  - name: "6g_beamformer_easy"
+    difficulty: "easy"
+  - name: "6g_beamformer_medium"
+    difficulty: "medium"
+  - name: "6g_beamformer_hard"
+    difficulty: "hard"

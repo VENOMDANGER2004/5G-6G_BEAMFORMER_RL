@@ -1,0 +1,15 @@
+[project]
+name = "telecom_array"
+version = "1.0.0"
+description = "6G Beamformer steering environment"
+dependencies = [
+    "openai",
+    "numpy",
+    "pydantic",
+    "openenv-core",
+    "uvicorn",
+    "fastapi"
+]
+
+[project.scripts]
+server = "server.app:app"
