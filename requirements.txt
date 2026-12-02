@@ -1,6 +1,18 @@
-openai
+# 6G Beamformer RL Environment
+# Install with: pip install -r requirements.txt
+
+# --- Environment and API server ---
 numpy
-pydantic
-openenv-core
-uvicorn
+pydantic>=2
 fastapi
+uvicorn
+
+# --- OpenEnv packaging (openenv.yaml, pyproject.toml) ---
+openenv-core
+
+# --- LLM agent (inference.py) ---
+openai
+
+# --- Results dashboard (visualization.py; also needs Tkinter from your OS) ---
+pandas
+matplotlib
