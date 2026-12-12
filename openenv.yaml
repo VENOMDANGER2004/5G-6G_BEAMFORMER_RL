@@ -1,10 +1,28 @@
-name: "telecom_array"
-version: "1.0.0"
-description: "6G Beamformer Environment tracking tasks"
+spec_version: 1
+name: telecom_array
+type: space
+runtime: fastapi
+app: server.app:app
+port: 8000
+version: "2.0.0"
+description: >
+  Phase-only beam steering for an 8-element antenna array. The agent sets eight phase shifts
+  each step; the user's SINR is computed from them with array physics. Keep the SINR at or
+  above 15 dB while the user moves and interferers transmit.
 tasks:
-  - name: "6g_beamformer_easy"
-    difficulty: "easy"
-  - name: "6g_beamformer_medium"
-    difficulty: "medium"
-  - name: "6g_beamformer_hard"
-    difficulty: "hard"
+  - id: 6g_beamformer_easy
+    difficulty: easy
+    max_steps: 30
+    description: Stationary user, no interference.
+  - id: 6g_beamformer_medium
+    difficulty: medium
+    max_steps: 30
+    description: User moves 0.8 deg per step, one weak interferer, slightly noisy SINR reports.
+  - id: 6g_beamformer_hard
+    difficulty: hard
+    max_steps: 30
+    description: User moves 1.5 deg per step, two strong interferers, noisy SINR reports.
+grader:
+  reward: clip((SINR_dB - 10) / (15 - 10), 0, 1) per step
+  score: mean per-step reward over the episode, 0.0 to 1.0
+  success: SINR at or above 15 dB on at least 8 of the last 10 steps
