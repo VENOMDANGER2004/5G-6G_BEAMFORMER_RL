@@ -1,18 +1,19 @@
-# 6G Beamformer RL Environment
-# Install with: pip install -r requirements.txt
+# Everything needed to run the server, train the agents, make the figures and run the tests.
+# The Docker image installs only the server part (see pyproject.toml).
 
-# --- Environment and API server ---
-numpy
-pydantic>=2
-fastapi
-uvicorn
+# Environment and API server
+numpy>=1.24
+pydantic>=2.5
+fastapi>=0.110
+uvicorn>=0.27
 
-# --- OpenEnv packaging (openenv.yaml, pyproject.toml) ---
-openenv-core
+# LLM agent (inference.py)
+openai>=1.30
 
-# --- LLM agent (inference.py) ---
-openai
+# Figures (visualization.py)
+matplotlib>=3.7
+pillow>=10
 
-# --- Results dashboard (visualization.py; also needs Tkinter from your OS) ---
-pandas
-matplotlib
+# Tests
+pytest>=8
+httpx>=0.27

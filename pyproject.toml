@@ -1,15 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "telecom_array"
-version = "1.0.0"
-description = "6G Beamformer steering environment"
+version = "2.0.0"
+description = "6G beamformer environment: phase-only beam steering of an 8-element antenna array"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Vaibhav Sharma" }]
 dependencies = [
-    "openai",
-    "numpy",
-    "pydantic",
-    "openenv-core",
-    "uvicorn",
-    "fastapi"
+    "numpy>=1.24",
+    "pydantic>=2.5",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
 ]
+
+[project.optional-dependencies]
+agent = ["openai>=1.30"]
+viz = ["matplotlib>=3.7", "pillow>=10"]
+dev = ["pytest>=8", "httpx>=0.27"]
 
 [project.scripts]
 server = "server.app:main"
+
+[tool.setuptools]
+packages = ["beamformer", "server"]
+py-modules = ["beamformer_env"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,21 +1,22 @@
-# Use a lightweight Python base image
-FROM python:3.10-slim
+FROM python:3.11-slim
 
-# Set the working directory inside the container
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000
+
 WORKDIR /app
 
-# Copy the requirements file first to leverage Docker cache
-COPY requirements.txt .
+# Install only what the API server needs.
+COPY pyproject.toml README.md beamformer_env.py ./
+COPY beamformer ./beamformer
+COPY server ./server
+RUN pip install --no-cache-dir . \
+    && useradd --create-home --uid 1000 app
 
-# Install dependencies (ignoring cache to save space)
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy your entire 6G project into the container
-COPY . .
-
-# Expose the port the FastAPI server runs on
+USER app
 EXPOSE 8000
 
-# Command to run the server
-CMD ["python", "server/app.py"]
-#replace the link after opening in browser with http://localhost:8000/docs
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health', timeout=3)"
+
+CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${PORT}"]
