@@ -18,6 +18,11 @@ script in the OpenEnv hackathon log format, a stress test in altered worlds, and
 *One held-out episode of the hard task. Shaded arcs show where the agent believes the user (blue) and
 the interferers (red) to be; the dot and the crosses are the true positions, which it never sees.*
 
+**New to beamforming?** The [`website/`](website) folder holds an interactive page that explains the project
+without formulas: eight letters on a foggy lake are the antennas, and you can play the agent's job yourself.
+
+![Eight letters standing in a foggy lake](website/public/img/og.jpg)
+
 ---
 
 ## Results
@@ -278,6 +283,7 @@ curl -X POST localhost:8000/step  -H "Content-Type: application/json" -d '{"epis
 | `train.py` | trains both learning agents and writes `models/` and `results/` |
 | `stress_test.py` | altered worlds and ablations |
 | `visualization.py` | charts and GIFs from the saved results |
+| `website/` | the interactive page (Vite, React, Three.js), ready to deploy to Vercel |
 | `tests/` | physics, environment, belief, planner, API and log-format tests |
 | `openenv.yaml`, `pyproject.toml`, `Dockerfile` | OpenEnv spec, packaging, container |
 | `beamformer_env.py` | old import path, kept so existing code still works |

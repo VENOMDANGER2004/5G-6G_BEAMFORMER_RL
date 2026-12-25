@@ -1,0 +1,49 @@
+{
+  "name": "beamform-website",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "art": "node scripts/make-machine.mjs && node --experimental-strip-types scripts/render-contact-sheet.mjs",
+    "test": "node --experimental-strip-types scripts/check-physics.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/shippori-mincho": "^5.3.1",
+    "@paper-design/shaders-react": "^0.0.84",
+    "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "p5": "^2.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shaders": "^5.2.1",
+    "tailwind-merge": "^3.7.3",
+    "three": "^0.188.0",
+    "vgpu": "^0.7.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vgpu/wgsl": "^0.7.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "webgpu": "^0.6.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "@modelcontextprotocol/server": "^2.6.0"
+  }
+}
