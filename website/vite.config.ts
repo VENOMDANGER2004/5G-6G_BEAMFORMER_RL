@@ -22,5 +22,7 @@ const fullAddress = { name: "full-address", transformIndexHtml: (html: string) =
 export default defineConfig({
   plugins: [fullAddress, quietP5, wgslVitePlugin(), react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  build: { target: "es2022", chunkSizeWarningLimit: 900 },
+  // `npm run dev` packs p5 in advance, past the plugin above, so it gets it here too.
+  optimizeDeps: { rolldownOptions: { plugins: [quietP5] } },
+  build: { target: "es2022", chunkSizeWarningLimit: 1200 },
 });

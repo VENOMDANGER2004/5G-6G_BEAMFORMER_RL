@@ -240,7 +240,7 @@ pip install -r requirements.txt
 python inference.py --agent belief --task 6g_beamformer_hard   # watch the trained agent play
 
 python train.py           # train both learning agents and compare all agents (about 25 minutes on 2 cores)
-python train.py --quick   # the same in a few minutes, written to results/quick/
+python train.py --quick   # the same in about 8 minutes, written to results/quick/
 python stress_test.py     # altered worlds and ablations (about 35 minutes on 2 cores)
 python visualization.py   # charts and beam-tracking GIFs in results/
 pytest                    # tests

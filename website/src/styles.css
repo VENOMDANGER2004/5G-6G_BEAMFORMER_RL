@@ -149,6 +149,10 @@
 }
 @media (max-aspect-ratio: 4/5) and (max-height: 760px) {
   .street-phone { width: 4.4rem; }
+  .street-panel { max-height: 70svh; }
+  .street[data-tool="free"] .street-panel { gap: 0.45rem; padding-bottom: 0.6rem; }
+  .street[data-tool="free"] .street-text p { font-size: 0.9063rem; line-height: 1.4; }
+  .street[data-tool="free"] .street-walk .h-12 { height: 44px; }
   .street[data-view="above"] .street-call { display: none; }
 }
 @media (max-width: 379px) {
@@ -516,6 +520,9 @@
   .street-steps button { height: 32px; }
   .street-steps button::before { bottom: 6px; }
   .street-phone { width: 5.6rem; bottom: 0.75rem; }
+  .street[data-tool="free"] .street-steps { display: none; }
+  .street[data-tool="free"] .street-panel { gap: 0.3rem; }
+  .street-more { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: center; font-size: 0.875rem; }
   .hud { top: 3.75rem; width: 11rem; }
   .hud strong { font-size: 1.25rem; }
   .hud span:last-of-type { display: none; }
