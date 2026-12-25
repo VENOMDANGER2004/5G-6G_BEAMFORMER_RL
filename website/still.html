@@ -1,0 +1,9 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script type="module">
+import { Lake } from "/src/lake/Lake.ts"; import { WIDE, TALL } from "/src/lake/shots.ts"; import { steer, shape } from "/src/lib/physics.ts"; import { story, loadBelief } from "/src/lib/data.ts";
+const q = new URLSearchParams(location.search); const name = q.get("s") || "hero"; const k = +(q.get("k") || 0);
+const S = innerWidth/innerHeight < .8 ? TALL : WIDE; const st = story.steps[Math.min(29,k)];
+const on = ["hero","one","eight","someone","noise","guesses","lifts","still","play"].indexOf(name);
+const input = { shot: S[name], phases: on>=5 ? st.phases : steer(+(q.get("a")||-14)), active: name==="one" ? [0,0,0,1,0,0,0,0].map(x=>x*2.6) : Array(8).fill(1), lantern: on>=3?1:0, lanternAngle: st.user, boats: on>=4?1:0, boatAngles: story.interferers.map(i=>i[0]), flies: q.get("f")!=="0"&&(on===5||on===6)?1:0, spread: Math.min(1,story.steps[Math.max(0,k-1)].spread/24), crest: on>=7?1:on===1||on===2?.35:0, pointer:false };
+const l = new Lake(document.getElementById("c"), input, false); l.rise.fill(1); l.setBelief(await loadBelief()); l.setWave(k, true); l.still(+(q.get("t")||12)); l.still(12.02); document.title="ready";
+</script></body></html>
