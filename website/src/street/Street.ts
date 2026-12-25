@@ -6,6 +6,7 @@ import { car, furniture, houses, LAMPS, MAST, type Panel, WALK } from "./scenery
 import { beamFragment, beamVertex, groundFragment, groundVertex, houseFragment, houseVertex, pathFragment, pathVertex, ringFragment, ringVertex, skyFragment, skyVertex } from "./shaders";
 
 const DEG = Math.PI / 180;
+const FAN = 512;
 /** The man walks along a straight line, so his angle and his place on it say the same thing. */
 export const angleAt = (x: number) => Math.atan2(x, -WALK) / DEG;
 export const placeAt = (angle: number) => Math.tan(angle * DEG) * -WALK;
@@ -88,12 +89,16 @@ export class Street {
   private rings: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private paths: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private uniforms = {
-    uTime: { value: 0 }, uSee: { value: 0 }, uWide: { value: 0 }, uMast: { value: MAST }, uForce: { value: 1 }, uReach: { value: -WALK }, uDim: { value: 1 }, uAir: { value: 0.0135 },
-    uPhase: { value: new Array<number>(N).fill(0) }, uHaze: { value: new THREE.Color(0.055, 0.105, 0.14) },
+    uTime: { value: 0 }, uSee: { value: 0 }, uFan: { value: null as THREE.DataTexture | null }, uMast: { value: MAST }, uForce: { value: 1 }, uReach: { value: -WALK }, uDim: { value: 1 }, uAir: { value: 0.0135 },
+    uHaze: { value: new THREE.Color(0.055, 0.105, 0.14) },
     uLamps: { value: LAMPS }, uFeet: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
     uMirror: { value: null as THREE.Texture | null }, uMirrorAt: { value: new THREE.Matrix4() },
   };
-  private now = { others: 0, report: 0, open: 0, speed: 0, turn: 0 };
+  /** The sum of the eight antennas in 512 directions, from -90 to 90 degrees by their sine. */
+  private fan = new THREE.DataTexture(new Float32Array(FAN * 4), FAN, 1, THREE.RGBAFormat, THREE.FloatType);
+  private phase = new Array<number>(N).fill(0);
+  private gain = { value: 1 };
+  private now = { wide: 0, others: 0, report: 0, open: 0, speed: 0, turn: 0 };
   private at = { eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, sx: 0, sy: 0 };
   private size = { w: 1, h: 1, ratio: 1 };
   private pace = new Pace();
@@ -107,9 +112,11 @@ export class Street {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.25;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     this.mirror = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType });
     this.uniforms.uMirror.value = this.mirror.texture;
+    this.uniforms.uFan.value = this.fan;
+    if (r.extensions.has("OES_texture_float_linear")) this.fan.minFilter = this.fan.magFilter = THREE.LinearFilter;
     this.scene.fog = new THREE.FogExp2(0x0e1b24, 0.012);
 
     const u = this.uniforms;
@@ -180,7 +187,7 @@ export class Street {
   private radio() {
     const u = this.uniforms;
     // A fan of points; the shader gives every point its height and strength.
-    const [A, R] = [190, 130];
+    const [A, R] = [128, 96];
     const polar = new Float32Array((A + 1) * (R + 1) * 2);
     const index: number[] = [];
     for (let a = 0; a <= A; a++) {
@@ -196,7 +203,7 @@ export class Street {
     fan.setIndex(index);
     const light = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide };
     for (const lift of [-1, 0, 1]) {
-      const m = new THREE.Mesh(fan, new THREE.ShaderMaterial({ vertexShader: beamVertex, fragmentShader: beamFragment, uniforms: { ...u, uLift: { value: lift } }, ...light }));
+      const m = new THREE.Mesh(fan, new THREE.ShaderMaterial({ vertexShader: beamVertex, fragmentShader: beamFragment, uniforms: { ...u, uLift: { value: lift }, uGain: this.gain }, ...light }));
       m.frustumCulled = false;
       m.renderOrder = 3;
       this.beams.push(m);
@@ -257,6 +264,7 @@ export class Street {
       }
     });
     this.scene.environment?.dispose();
+    this.fan.dispose();
     this.mirror.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -283,7 +291,8 @@ export class Street {
   private resize = () => {
     const w = this.canvas.clientWidth || innerWidth;
     const h = this.canvas.clientHeight || innerHeight;
-    const ratio = Math.min(devicePixelRatio, w < 800 ? 1.6 : 1.4) * this.pace.quality;
+    // At most 1.7 million pixels: a full-screen laptop would otherwise draw three times what a phone does.
+    const ratio = Math.min(devicePixelRatio, 1.4, Math.sqrt(1.7e6 / (w * h))) * this.pace.quality;
     if (w === this.size.w && h === this.size.h && ratio === this.size.ratio) return;
     this.size = { w, h, ratio };
     this.renderer.setPixelRatio(ratio);
@@ -346,20 +355,26 @@ export class Street {
     now.open = ease(now.open, input.open, 2.6);
     u.uSee.value = ease(u.uSee.value, input.see, 1.8);
     u.uForce.value = ease(u.uForce.value, input.force, 3);
-    u.uWide.value = ease(u.uWide.value, input.single ? 1 : 0, 4);
+    now.wide = ease(now.wide, input.single ? 1 : 0, 4);
     u.uDim.value = 1 - 0.42 * u.uSee.value;
     u.uTime.value = this.calm ? this.clock * 0.3 : this.clock;
     const goal = input.single ? steer(0) : input.phases;
     for (let i = 0; i < N; i++) {
       const g = goal[i] * DEG;
-      const d = Math.atan2(Math.sin(g - u.uPhase.value[i]), Math.cos(g - u.uPhase.value[i]));
-      u.uPhase.value[i] += cut ? d : d * (1 - Math.exp(-6 * dt));
-      this.panel.patches[i].emissiveIntensity = u.uSee.value * (input.single && i !== 3 ? 0.02 : 0.25 + 1.6 * (0.5 + 0.5 * Math.cos(u.uTime.value * 4 - u.uPhase.value[i])) ** 3);
+      const d = Math.atan2(Math.sin(g - this.phase[i]), Math.cos(g - this.phase[i]));
+      this.phase[i] += cut ? d : d * (1 - Math.exp(-6 * dt));
+      this.panel.patches[i].emissiveIntensity = u.uSee.value * (input.single && i !== 3 ? 0.02 : 0.25 + 1.6 * (0.5 + 0.5 * Math.cos(u.uTime.value * 4 - this.phase[i])) ** 3);
     }
     this.panel.cover.position.y = now.open * 0.62;
     this.panel.cover.position.z = -0.078 - 0.12 * Math.sin(Math.min(1, now.open * 1.6) * Math.PI * 0.5);
     (this.panel.cover.material as THREE.Material).opacity = 1 - 0.75 * now.open;
-    for (const b of this.beams) b.visible = u.uSee.value > 0.01;
+    this.spread();
+    // The beam is three thin sheets. A phone draws two, a little brighter.
+    const phone = this.size.w < 800;
+    this.gain.value = phone ? 1.35 : 1;
+    this.beams.forEach((b, i) => {
+      b.visible = u.uSee.value > 0.01 && !(phone && i === 0);
+    });
 
     // Light follows him: lamp from above, the phone on his face, and the beam.
     const seen = this.strength(angleAt(this.x));
@@ -417,17 +432,28 @@ export class Street {
     this.draw();
   }
 
-  /** How strong the antenna is in one direction, 0 to 1. */
-  private strength(angle: number): number {
+  /** Adds up the eight antennas toward one side; `s` is the sine of the angle. A single antenna is equally weak everywhere. */
+  private sum(s: number): [number, number] {
     let re = 0;
     let im = 0;
     for (let n = 0; n < N; n++) {
-      const a = this.uniforms.uPhase.value[n] + Math.PI * n * Math.sin(angle * DEG);
+      const a = this.phase[n] + Math.PI * n * s;
       re += Math.cos(a);
       im += Math.sin(a);
     }
-    const eight = Math.hypot(re, im) / N;
-    return THREE.MathUtils.lerp(eight, 0.3536, this.uniforms.uWide.value);
+    const { wide } = this.now;
+    return [(re / N) * (1 - wide) + 0.3536 * wide, (im / N) * (1 - wide)];
+  }
+
+  private spread() {
+    if (this.uniforms.uSee.value < 0.001) return;
+    const data = this.fan.image.data as Float32Array;
+    for (let i = 0; i < FAN; i++) data.set(this.sum(((i + 0.5) / FAN) * 2 - 1), i * 4);
+    this.fan.needsUpdate = true;
+  }
+
+  private strength(angle: number): number {
+    return Math.hypot(...this.sum(Math.sin(angle * DEG)));
   }
 
   private connect(path: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>, from: Person, on: number) {

@@ -40,6 +40,7 @@ export class Lake {
   visible = true;
   /** True while the street view lies on top. */
   covered = false;
+  private asleep = false;
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -341,7 +342,15 @@ export class Lake {
     const dt = Math.min(gap, 0.1);
     this.last = t;
     this.onFrame?.(this);
-    if (!this.visible || this.covered || document.hidden) return;
+    if (!this.visible || this.covered || document.hidden) {
+      this.asleep = true;
+      return;
+    }
+    if (this.asleep) {
+      // Back after a pause: start in the scene that is wanted now, not in the one from before.
+      this.asleep = false;
+      this.step(0, true);
+    }
     // Lower the resolution if the device cannot keep up, once it has had time to settle.
     if (this.clock > 2 && this.pace.frame(gap)) this.resize();
     this.clock += dt;

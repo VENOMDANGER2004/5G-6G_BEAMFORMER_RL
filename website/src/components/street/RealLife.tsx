@@ -135,6 +135,8 @@ export default function RealLife({ origin, onClose }: Props) {
         }
         // Until somebody takes over, he strolls a little by himself.
         if (live.current.stroll && !calm) setX(+(3.6 * Math.sin((now / 1000) * 0.32) + 0.4).toFixed(2));
+        // On a wide screen the text stands on the left; no label may lie under it.
+        const beside = innerWidth / innerHeight < 0.8 ? -1e4 : (panel.current?.getBoundingClientRect().right ?? 0) + 20;
         for (const node of tags.current?.children ?? []) {
           const el = node as HTMLElement;
           const [px, py, pz] = el.dataset.at!.split(",").map(Number);
@@ -142,7 +144,7 @@ export default function RealLife({ origin, onClose }: Props) {
           // Labels stop at the edge of the screen instead of leaving it.
           const half = el.offsetWidth / 2 + 8;
           el.style.transform = `translate(-50%, -100%) translate(${clamp(p.x, half, innerWidth - half).toFixed(1)}px, ${Math.max(p.y, 100).toFixed(1)}px)`;
-          el.style.visibility = p.ahead ? "visible" : "hidden";
+          el.style.visibility = p.ahead && p.x > beside ? "visible" : "hidden";
         }
       };
       street.start();

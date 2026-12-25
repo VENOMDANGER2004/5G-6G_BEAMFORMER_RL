@@ -1,21 +1,20 @@
 /** Shaders of the street. Distances are in metres, the antenna hangs at (0, uMast, 0) and faces -z. */
 
-/** What the eight antennas add up to in one direction: strength 0 to 1 and the phase of the sum. */
+/**
+ * What the eight antennas add up to in one direction, as a point whose distance from zero is the strength (0 to 1).
+ * The sum is worked out once per frame for 512 directions (see Street.ts), so that no pixel has to add up waves.
+ */
 const beam = /* glsl */ `
-  uniform float uPhase[8];
-  uniform float uWide;   // 1: a single antenna that sends everywhere
+  uniform sampler2D uFan;
   uniform float uSee;    // 0: what eyes see, 1: radio made visible
   uniform float uTime;
   uniform float uMast;
   uniform float uForce;  // how bright the beam is drawn, for the picture only
-  vec2 fan(float s) {
-    vec2 sum = vec2(0.0);
-    for (int n = 0; n < 8; n++) {
-      float a = uPhase[n] + 3.14159265 * float(n) * s;
-      sum += vec2(cos(a), sin(a));
-    }
-    float strong = length(sum) / 8.0;
-    return vec2(mix(strong, 0.3536, uWide), mix(atan(sum.y, sum.x), 0.0, uWide));
+  vec2 fan(float s) { return texture2D(uFan, vec2(s * 0.5 + 0.5, 0.5)).rg; }
+  // The wave at a distance, -1 to 1.
+  float crest(vec2 f, float r) {
+    float a = r * 5.2 - uTime * 5.5;
+    return (cos(a) * f.x - sin(a) * f.y) / max(length(f), 1e-3);
   }
 `;
 
@@ -118,6 +117,13 @@ export const houseFragment = /* glsl */ `
 
   void main() {
     float d = length(vWorld - cameraPosition);
+    if (vNormalW.y > 0.5) {
+      // Roofs are only seen from above.
+      gl_FragColor = vec4(air(vWall * vec3(0.07, 0.095, 0.12) * (0.7 + 0.5 * value(vWorld.xz * 0.8)), d), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
     vec3 dir = normalize(vView);
     float seed = floor(vHouse.x + 0.5), stepX = vHouse.y, floorH = vHouse.z;
     float ground = vHouse.w > 0.5 ? 4.2 : 0.0;
@@ -241,8 +247,8 @@ export const groundFragment = /* glsl */ `
     float r = length(vec2(g.x, g.y));
     if (uSee > 0.001 && g.y < -0.5) {
       vec2 f = fan(g.x / r);
-      float ring = 0.5 + 0.5 * cos(r * 5.2 - uTime * 5.5 + f.y);
-      float power = f.x * f.x;
+      float ring = 0.5 + 0.5 * crest(f, r);
+      float power = dot(f, f);
       vec3 tint = mix(vec3(0.18, 0.62, 0.66), vec3(0.62, 1.0, 0.94), power);
       c += tint * uSee * uForce * power * (0.05 + 0.2 * ring * ring) * exp(-max(r - 15.0, 0.0) * 0.16) * smoothstep(0.5, 5.0, r);
     }
@@ -265,7 +271,7 @@ export const beamVertex = /* glsl */ `
     vec2 f = fan(s);
     vec3 p = vec3(r * s, 0.0, -r * c);
     p.y = uMast - (uMast - 1.38) * (r * c) / uReach + uLift * (0.05 + r * 0.035);
-    p.y += 0.1 * f.x * f.x * cos(r * 5.2 - uTime * 5.5 + f.y) * smoothstep(0.0, 3.0, r);
+    p.y += 0.1 * dot(f, f) * crest(f, r) * smoothstep(0.0, 3.0, r);
     vWorld = p;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }
@@ -274,17 +280,18 @@ export const beamFragment = /* glsl */ `
   varying vec2 vPolar; varying vec3 vWorld;
   uniform float uLift;
   uniform float uReach;
+  uniform float uGain;
   ${beam}
   void main() {
     float s = vPolar.x, r = vPolar.y;
     vec2 f = fan(s);
-    float wave = 0.5 + 0.5 * cos(r * 5.2 - uTime * 5.5 + f.y);
-    float power = f.x * f.x;
+    float wave = 0.5 + 0.5 * crest(f, r);
+    float power = dot(f, f);
     float body = power * (0.03 + 0.3 * pow(wave, 4.0)) * (0.55 + 0.45 * smoothstep(0.0, 9.0, r));
     float ends = uForce * smoothstep(0.15, 0.9, r) * (1.0 - smoothstep(uReach + 0.1, uReach + 2.4, -vWorld.z)) * (1.0 - smoothstep(17.0, 21.0, r)) * smoothstep(0.02, 0.4, vWorld.y) * smoothstep(-17.95, -17.2, vWorld.z);
     float close = smoothstep(0.6, 3.2, length(vWorld - cameraPosition));
     vec3 c = mix(vec3(0.2, 0.68, 0.72), vec3(0.62, 1.0, 0.93), power);
-    gl_FragColor = vec4(c * 0.72 * body * ends * close * uSee * (1.0 - 0.45 * abs(uLift)), 1.0);
+    gl_FragColor = vec4(c * 0.72 * uGain * body * ends * close * uSee * (1.0 - 0.45 * abs(uLift)), 1.0);
     #include <colorspace_fragment>
   }
 `;
