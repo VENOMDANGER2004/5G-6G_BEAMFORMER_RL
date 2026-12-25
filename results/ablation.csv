@@ -1,0 +1,6 @@
+variant,episodes,score_mean,score_std,score_ci95,success_rate,mean_sinr_db
+Full agent,200,0.9159,0.05,0.0069,0.995,15.3486
+No global re-scan,200,0.8901,0.1332,0.0185,0.925,14.8618
+No exploration bonus,200,0.9099,0.059,0.0082,0.985,15.8507
+Untrained world model,200,0.8135,0.159,0.0221,0.825,13.6296
+Plans on one hypothesis,200,0.8761,0.0772,0.0107,0.99,15.6649

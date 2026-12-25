@@ -11,6 +11,7 @@ Usage
     python inference.py                      # all three tasks, one episode each
     python inference.py --task 6g_beamformer_hard --episodes 3
     python inference.py --dry-run            # no LLM: a classical tracker plays, to check the logs
+    python inference.py --agent belief       # no LLM: the trained belief planner plays
 
 Stdout, one block per episode:
     [START] task=<task_name> env=<benchmark> model=<model_name>
@@ -167,12 +168,13 @@ class LLMPolicy:
 
 
 class TrackerPolicy:
-    """--dry-run: a classical sweep-and-track controller stands in for the LLM."""
+    """Lets an agent from the `beamformer` package play in place of the LLM. It gets the same
+    observations, so it also works against a remote server. Default: the classical tracker."""
 
-    def __init__(self):
+    def __init__(self, agent=None):
         from beamformer.agents import SweepAndTrack
 
-        self.agent = SweepAndTrack()
+        self.agent = agent or SweepAndTrack()
         self.started = False
 
     def __call__(self, obs: BeamformerObservation, history: List[Tuple[str, float]]) -> str:
@@ -231,22 +233,28 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Run an LLM agent on the beamformer tasks.")
     ap.add_argument("--task", choices=list(TASKS), help="run one task (default: all three)")
     ap.add_argument("--episodes", type=int, default=1, help="episodes per task (different seeds)")
-    ap.add_argument("--dry-run", action="store_true", help="no LLM; a classical tracker plays")
+    ap.add_argument("--agent", choices=["llm", "tracker", "belief"], default="llm",
+                    help="who plays: the LLM, the classical tracker or the trained belief planner")
+    ap.add_argument("--dry-run", action="store_true", help="same as --agent tracker")
     ap.add_argument("--delay", type=float, default=float(os.getenv("LLM_DELAY_S", "0")),
                     help="seconds to wait after each LLM call (rate limits)")
     ap.add_argument("--out", default="results/llm", help="folder for per-episode CSV files ('' to skip)")
     args = ap.parse_args()
 
-    if args.dry_run:
-        policy_factory, label = TrackerPolicy, "dry-run-tracker"
+    if args.dry_run or args.agent == "tracker":
+        policy_factory, label = (lambda task: TrackerPolicy()), "dry-run-tracker"
+    elif args.agent == "belief":
+        from beamformer.model_based import BeliefPlanner
+
+        policy_factory, label = (lambda task: TrackerPolicy(BeliefPlanner.for_task(task))), "belief-planner"
     else:
         client = make_client()
-        policy_factory, label = (lambda: LLMPolicy(client, MODEL_NAME, delay_s=args.delay)), MODEL_NAME
+        policy_factory, label = (lambda task: LLMPolicy(client, MODEL_NAME, delay_s=args.delay)), MODEL_NAME
 
     out_dir = Path(args.out) if args.out else None
     for task in [args.task] if args.task else list(TASKS):
         for k in range(args.episodes):
-            run_episode(task, policy_factory(), label, SEED_BASE + k, out_dir)
+            run_episode(task, policy_factory(task), label, SEED_BASE + k, out_dir)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ type: space
 runtime: fastapi
 app: server.app:app
 port: 8000
-version: "2.0.0"
+version: "3.0.0"
 description: >
   Phase-only beam steering for an 8-element antenna array. The agent sets eight phase shifts
   each step; the user's SINR is computed from them with array physics. Keep the SINR at or

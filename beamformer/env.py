@@ -6,9 +6,10 @@ high, a beam pointed elsewhere scores low, and interferers in a sidelobe pull th
 
 Episode flow
 ------------
-reset(seed)  -> user at a random angle, interferers placed at least 20 deg away, beam at broadside
+reset(seed)  -> user at a random angle, interferers placed at least 15 deg from the
+                user's path, beam at broadside
 step(action) -> phases applied, SINR measured at the user's current angle, reward given,
-                then the user moves for the next step (by 0, 0.8 or 2 deg depending on the task)
+                then the user moves for the next step (by 0, 0.8 or 1.5 deg depending on the task)
 The episode always lasts `max_steps`, so holding the beam on a moving user matters, not only
 finding it once.
 

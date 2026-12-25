@@ -1,0 +1,9 @@
+{
+  "speed": 0.7987,
+  "speed_std": 0.1198,
+  "user_power_db": 10.0088,
+  "user_power_std": 0.3,
+  "interferer_power_db": 4.994,
+  "interferer_power_std": 0.3,
+  "noise_db": 0.4825
+}
