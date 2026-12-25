@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "telecom_array"
-version = "2.0.0"
+version = "3.0.0"
 description = "6G beamformer environment: phase-only beam steering of an 8-element antenna array"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 agent = ["openai>=1.30"]
 viz = ["matplotlib>=3.7", "pillow>=10"]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
 
 [project.scripts]
 server = "server.app:main"
@@ -28,6 +28,12 @@ server = "server.app:main"
 [tool.setuptools]
 packages = ["beamformer", "server"]
 py-modules = ["beamformer_env"]
+
+[tool.ruff]
+line-length = 126
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

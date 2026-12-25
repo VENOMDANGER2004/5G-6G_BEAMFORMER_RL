@@ -1,4 +1,5 @@
 """Agents for BeamformerEnv: simple baselines, a classical tracker, a Q-learning agent and an oracle.
+The model-based agent is in `beamformer.model_based`.
 
 Every agent works only from what the environment reports (the measured SINR after each beam),
 except `OracleAgent`, which reads the hidden user and interferer angles to give an upper bound.
@@ -9,7 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
@@ -246,13 +247,23 @@ def run_episode(env: BeamformerEnv, agent: Agent, seed: int) -> EpisodeResult:
                          users, phases, interferers)
 
 
-def evaluate(agent: Agent, task_name: str, seeds: Sequence[int]) -> Dict[str, float]:
-    env = BeamformerEnv(task_name)
-    results = [run_episode(env, agent, s) for s in seeds]
+def _evaluate_chunk(args) -> List[EpisodeResult]:
+    agent, env, seeds = args
+    return [run_episode(env, agent, s) for s in seeds]
+
+
+def evaluate(agent: Agent, task_name: str, seeds: Sequence[int], env: Optional[BeamformerEnv] = None,
+             run_map: Callable = map) -> Dict[str, float]:
+    """Mean score over the episodes `seeds`. Pass a multiprocessing pool's `map` as `run_map` to
+    spread the episodes over processes, and `env` to test in an altered world."""
+    env, seeds = env or BeamformerEnv(task_name), list(seeds)
+    chunks = [(agent, env, seeds[i:i + 5]) for i in range(0, len(seeds), 5)]
+    results = [r for part in run_map(_evaluate_chunk, chunks) for r in part]
     scores = np.array([r.score for r in results])
     return {
         "score_mean": float(scores.mean()),
         "score_std": float(scores.std()),
+        "score_ci95": float(1.96 * scores.std(ddof=1) / np.sqrt(len(scores))) if len(scores) > 1 else 0.0,
         "success_rate": float(np.mean([r.success for r in results])),
         "mean_sinr_db": float(np.mean([np.mean(r.sinr_db) for r in results])),
     }

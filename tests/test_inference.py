@@ -49,3 +49,12 @@ def test_end_line_printed_even_on_crash(capsys):
 def test_dry_run_policy(capsys):
     inference.run_episode("6g_beamformer_easy", inference.TrackerPolicy(), "dry", seed=3, out_dir=None)
     assert END.match(capsys.readouterr().out.strip().splitlines()[-1])
+
+
+def test_belief_planner_plays_through_the_public_interface(capsys):
+    from beamformer.model_based import BeliefPlanner
+
+    task = "6g_beamformer_easy"
+    score = inference.run_episode(task, inference.TrackerPolicy(BeliefPlanner.for_task(task)), "belief", seed=3, out_dir=None)
+    assert score > 0.9
+    assert END.match(capsys.readouterr().out.strip().splitlines()[-1])

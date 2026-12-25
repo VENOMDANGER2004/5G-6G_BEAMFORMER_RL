@@ -6,10 +6,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install only what the API server needs.
-COPY pyproject.toml README.md beamformer_env.py ./
+# The API server and the trained agents. Training and figures need requirements.txt instead.
+COPY pyproject.toml README.md beamformer_env.py inference.py ./
 COPY beamformer ./beamformer
 COPY server ./server
+COPY models ./models
 RUN pip install --no-cache-dir . \
     && useradd --create-home --uid 1000 app
 

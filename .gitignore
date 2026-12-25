@@ -8,3 +8,5 @@ build/
 dist/
 .env
 results/llm/
+results/quick/
+.ruff_cache/

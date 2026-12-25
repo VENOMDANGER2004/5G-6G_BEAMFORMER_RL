@@ -39,7 +39,7 @@ EPISODE_TTL_S = int(os.getenv("EPISODE_TTL_S", "3600"))
 
 app = FastAPI(
     title="6G Beamformer Environment API",
-    version="2.0.0",
+    version="3.0.0",
     description=(
         "Steer an 8-element antenna array with phase shifts to keep a mobile user's SINR at or "
         f"above {TARGET_SINR_DB:.0f} dB. SINR is computed from the phases you send."

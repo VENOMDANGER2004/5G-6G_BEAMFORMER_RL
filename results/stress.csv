@@ -1,0 +1,33 @@
+world,description,agent,episodes,score_mean,score_std,score_ci95,success_rate,mean_sinr_db
+nominal,The task as defined,Sweep + dither tracking,100,0.264,0.1391,0.0274,0.0,1.4741
+nominal,The task as defined,Q-learning tracker (RL),100,0.5843,0.1881,0.0371,0.04,9.6081
+nominal,The task as defined,"Belief planner, trusts its array model",100,0.8934,0.1038,0.0204,0.98,14.7604
+nominal,The task as defined,Belief planner (model-based RL),100,0.9198,0.0466,0.0092,1.0,15.5085
+speed,User speed off by up to 30 %,Sweep + dither tracking,100,0.2546,0.16,0.0315,0.01,0.9933
+speed,User speed off by up to 30 %,Q-learning tracker (RL),100,0.6182,0.1594,0.0314,0.05,10.5894
+speed,User speed off by up to 30 %,"Belief planner, trusts its array model",100,0.8745,0.1334,0.0263,0.93,14.4753
+speed,User speed off by up to 30 %,Belief planner (model-based RL),100,0.9075,0.0804,0.0158,0.97,15.2269
+wander,User also wanders by 0.5 deg rms per step,Sweep + dither tracking,100,0.2651,0.1442,0.0284,0.01,1.312
+wander,User also wanders by 0.5 deg rms per step,Q-learning tracker (RL),100,0.5953,0.1738,0.0342,0.03,10.0145
+wander,User also wanders by 0.5 deg rms per step,"Belief planner, trusts its array model",100,0.8886,0.116,0.0229,0.95,14.7833
+wander,User also wanders by 0.5 deg rms per step,Belief planner (model-based RL),100,0.9034,0.0848,0.0167,0.93,15.1998
+noise,SINR reports twice as noisy,Sweep + dither tracking,100,0.2467,0.1392,0.0274,0.02,1.0776
+noise,SINR reports twice as noisy,Q-learning tracker (RL),100,0.5502,0.1683,0.0332,0.05,9.3805
+noise,SINR reports twice as noisy,"Belief planner, trusts its array model",100,0.83,0.1134,0.0223,0.74,13.8018
+noise,SINR reports twice as noisy,Belief planner (model-based RL),100,0.8674,0.0731,0.0144,0.85,14.5361
+power,Interferer powers off by up to 3 dB,Sweep + dither tracking,100,0.252,0.147,0.0289,0.0,1.1728
+power,Interferer powers off by up to 3 dB,Q-learning tracker (RL),100,0.5603,0.1855,0.0366,0.05,9.5379
+power,Interferer powers off by up to 3 dB,"Belief planner, trusts its array model",100,0.8923,0.095,0.0187,0.97,14.9148
+power,Interferer powers off by up to 3 dB,Belief planner (model-based RL),100,0.9038,0.0628,0.0124,0.97,15.0881
+phase_error,"Uncalibrated array, 10 deg rms per element",Sweep + dither tracking,100,0.2203,0.1266,0.0249,0.0,1.3851
+phase_error,"Uncalibrated array, 10 deg rms per element",Q-learning tracker (RL),100,0.5163,0.1988,0.0392,0.01,9.2918
+phase_error,"Uncalibrated array, 10 deg rms per element","Belief planner, trusts its array model",100,0.7526,0.2042,0.0402,0.53,12.7109
+phase_error,"Uncalibrated array, 10 deg rms per element",Belief planner (model-based RL),100,0.8437,0.0953,0.0188,0.86,14.1539
+phase_bits,4-bit phase shifters (22.5 deg steps),Sweep + dither tracking,100,0.2348,0.1208,0.0238,0.0,1.2767
+phase_bits,4-bit phase shifters (22.5 deg steps),Q-learning tracker (RL),100,0.5292,0.1921,0.0378,0.03,8.6997
+phase_bits,4-bit phase shifters (22.5 deg steps),"Belief planner, trusts its array model",100,0.9031,0.0952,0.0188,0.99,15.0959
+phase_bits,4-bit phase shifters (22.5 deg steps),Belief planner (model-based RL),100,0.9081,0.0431,0.0085,1.0,15.2814
+multipath,"Two reflections of the user, 10 dB below the direct path in total",Sweep + dither tracking,100,0.2688,0.1427,0.0281,0.01,2.738
+multipath,"Two reflections of the user, 10 dB below the direct path in total",Q-learning tracker (RL),100,0.5586,0.1904,0.0375,0.04,9.7079
+multipath,"Two reflections of the user, 10 dB below the direct path in total","Belief planner, trusts its array model",100,0.746,0.2614,0.0515,0.79,12.2571
+multipath,"Two reflections of the user, 10 dB below the direct path in total",Belief planner (model-based RL),100,0.8545,0.12,0.0236,0.91,14.2935

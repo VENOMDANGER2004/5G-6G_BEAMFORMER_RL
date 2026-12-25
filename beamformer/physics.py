@@ -47,6 +47,11 @@ def weights(phases_deg: Sequence[float]) -> np.ndarray:
     return np.exp(1j * p) / np.sqrt(len(p))
 
 
+def steering_matrix(angles_deg: np.ndarray, n: int = N_ELEMENTS) -> np.ndarray:
+    """Array response toward each angle: shape (..., n)."""
+    return np.exp(1j * np.pi * np.sin(np.radians(angles_deg))[..., None] * np.arange(n))
+
+
 def array_gain(phases_deg: Sequence[float], theta_deg: float | np.ndarray) -> np.ndarray:
     """Power gain of the beam set by `phases_deg` toward one or many angles (linear, max N)."""
     w = weights(phases_deg)
