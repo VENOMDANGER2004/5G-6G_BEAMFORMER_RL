@@ -1,5 +1,7 @@
 # Beamform, the website
 
+Live at **[website-seven-chi-76.vercel.app](https://website-seven-chi-76.vercel.app)**.
+
 An interactive page that explains the project in this repository to someone who has never heard of
 beamforming. Eight letters stand in a foggy lake. Each letter is one antenna, the lantern is a phone,
 the motorboats are interference, and 2,000 fireflies are the guesses the agent makes about where they are.
