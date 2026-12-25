@@ -109,7 +109,7 @@ def stress_chart() -> Path:
     worlds = list(dict.fromkeys(r["world"] for r in rows))
     text = {r["world"]: r["description"] for r in rows}
     agents = list(dict.fromkeys(r["agent"] for r in rows))
-    styles = [("#a5afb9", "s"), (MUTED, "D"), ("#257de0", "o")]  # grey baselines, one accent
+    styles = [("#a5afb9", "s"), (MUTED, "D"), ("#8fbdf0", "v"), ("#257de0", "o")]  # grey baselines, one accent
     y = np.arange(len(worlds))[::-1]
     fig, ax = plt.subplots(figsize=(9.5, 5.2))
     for agent, (color, marker) in zip(agents, styles):
@@ -126,7 +126,8 @@ def stress_chart() -> Path:
     _style(ax)
     fig.subplots_adjust(left=0.45, right=0.97, top=0.84, bottom=0.12)
     fig.text(0.02, 0.94, "Hard task in altered worlds, agents not retrained", color=INK, fontsize=13)
-    fig.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.93), ncol=3, fontsize=9)
+    fig.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.93), ncol=4, fontsize=8.5, handletextpad=0.3,
+               columnspacing=1.2)
     out = RESULTS / "stress.png"
     fig.savefig(out, dpi=150)
     return out

@@ -2,10 +2,10 @@ import numpy as np
 import pytest
 
 from beamformer.agents import OracleAgent, SweepAndTrack, run_episode
-from beamformer.belief import FilterConfig, SceneBelief, WorldModel, user_path
+from beamformer.belief import FilterConfig, SceneBelief, WorldModel, undb10, user_path
 from beamformer.env import SECTOR_DEG, TASKS, BeamformerEnv
 from beamformer.model_based import MODELS, BeliefPlanner, learn_world_model
-from beamformer.physics import best_phases, sinr_db, steering_phases, weights
+from beamformer.physics import best_phases, sinr_db, steering_matrix, steering_phases, weights
 from beamformer.planner import plan
 from beamformer.stress import STRESS, StressEnv
 
@@ -25,17 +25,20 @@ def test_user_path_matches_the_environment(task):
 
 
 def test_belief_predicts_sinr_like_the_physics():
+    """The belief's own SINR prediction, array errors included, against a direct computation."""
     rng = np.random.default_rng(0)
     b = SceneBelief(WorldModel(speed=1.5, speed_std=0.05), 2, FilterConfig(particles=20), seed=1)
     for k in range(4):
         phases = rng.integers(0, 360, 8)
         b.update(weights(phases), k, 5.0)
-        start, direction, speed, inter, power = b.x
-        s = b._signal(start, direction, speed, power)[:, -1] / (1 + b._interference(inter, power).sum(1)[:, -1])
+        x, c = b.x, b.element_response(b.x)
+        s = undb10(x.power[:, 0]) * b._user_gain(x, c)[:, -1]
+        i_n = 1 + (undb10(x.power[:, 1:]) * b._interferer_gain(x, c)[:, :, -1]).sum(1)
         for i in range(20):
-            user = user_path(start[i], direction[i], speed[i], k)
-            want = sinr_db(phases, user, power[i, 0], list(zip(inter[i], power[i, 1:])))
-            assert 10 * np.log10(s[i]) == pytest.approx(want, abs=0.1) or want < -15
+            user = user_path(x.start[i], x.direction[i], x.speed[i], k)
+            sent = phases + np.degrees(np.angle(c[i]))
+            want = sinr_db(sent, user, x.power[i, 0], list(zip(x.inter[i], x.power[i, 1:])))
+            assert 10 * np.log10(s[i] / i_n[i]) == pytest.approx(want, abs=0.02)
 
 
 def test_belief_finds_user_and_interferers():
@@ -48,16 +51,22 @@ def test_belief_finds_user_and_interferers():
         phases = rng.integers(0, 360, 8)
         b.update(weights(phases), k, sinr_db(phases, user, 10.0, inter) + 0.5 * rng.standard_normal())
     assert np.median(b.user_now(24)) == pytest.approx(user, abs=1.5)
-    assert np.median(b.x[3], axis=0) == pytest.approx([-35.0, 48.0], abs=2.5)
+    assert np.median(b.x.inter, axis=0) == pytest.approx([-35.0, 48.0], abs=2.5)
 
 
 def test_plan_nulls_interferers_when_the_scene_is_known():
     user, inter = 12.0, [(-30.0, 10.0), (40.0, 10.0)]
-    angles, power = np.array([[12.0, -30.0, 40.0]]), np.full((1, 3), 10.0)
-    phases = plan(angles, power, 1.0, 0.0, np.zeros(8), np.random.default_rng(0))
+    response, power = steering_matrix(np.array([[12.0, -30.0, 40.0]])), np.full((1, 3), 10.0)
+    phases = plan(response, power, 1.0, 0.0, np.zeros(8), np.random.default_rng(0))
     got = sinr_db(phases, user, 10.0, inter)
     assert got > sinr_db(steering_phases(user), user, 10.0, inter) + 2
     assert got > sinr_db(best_phases(user, 10.0, inter), user, 10.0, inter) - 1.0
+
+
+def test_plan_uses_only_the_phases_the_hardware_can_set():
+    response, power = steering_matrix(np.array([[12.0, -30.0, 40.0]])), np.full((1, 3), 10.0)
+    phases = plan(response, power, 1.0, 0.0, np.zeros(8), np.random.default_rng(0), phase_bits=3)
+    assert set(phases % 45) == {0}
 
 
 def test_agent_sees_only_the_observation():

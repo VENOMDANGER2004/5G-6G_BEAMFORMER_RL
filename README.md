@@ -9,6 +9,8 @@ are, follows the user, and shapes the beam so that the interferers fall into its
 The repository includes the environment, a FastAPI server, Docker image, seven agents, an LLM agent
 script in the OpenEnv hackathon log format, a stress test in altered worlds, and tests.
 
+[![tests](https://github.com/VENOMDANGER2004/5G-6G_BEAMFORMER_RL/actions/workflows/tests.yml/badge.svg)](https://github.com/VENOMDANGER2004/5G-6G_BEAMFORMER_RL/actions/workflows/tests.yml)
+
 **Author:** Vaibhav Sharma (B.E. ECE, CS Minor, Thapar Institute of Engineering & Technology)
 
 ![The belief planner on the hard task](results/beam_tracking_hard.gif)
@@ -30,15 +32,15 @@ seeds were not used for training or for choosing settings. Produced by `python t
 | Beam sweep, then hold | 0.64 (100 %) | 0.27 (6 %) | 0.12 (2.5 %) |
 | Sweep + dither tracking | 0.64 (100 %) | 0.59 (88.5 %) | 0.27 (1 %) |
 | Q-learning tracker (model-free RL) | 0.92 (98 %) | 0.81 (86 %) | 0.60 (4.5 %) |
-| **Belief planner (model-based RL)** | **0.98 (100 %)** | **0.96 (100 %)** | **0.92 (99.5 %)** |
+| **Belief planner (model-based RL)** | **0.98 (100 %)** | **0.97 (100 %)** | **0.92 (100 %)** |
 | Oracle (knows the true angles) | 1.00 (100 %) | 1.00 (100 %) | 1.00 (100 %) |
 
-* The **belief planner** raises the hard task from 0.60 (4.5 % success) to 0.92 (99.5 % success). The
+* The **belief planner** raises the hard task from 0.60 (4.5 % success) to 0.92 (100 % success). The
   Q-learning tracker can only move a beam; it has no way to know where the interferers are, so it
   cannot null them.
 * The remaining gap to the oracle is almost all in the first ten steps, when the agent still has to find
   out where everyone is.
-* Planning takes about 70 ms per step on one CPU core, in plain NumPy. That is fine for simulation; a
+* Planning takes about 45 ms per step on one CPU core, in plain NumPy. That is fine for simulation; a
   real 5G/6G beam-management loop would need a faster implementation.
 
 ![Scores by agent and task](results/comparison.png)
@@ -47,23 +49,25 @@ seeds were not used for training or for choosing settings. Produced by `python t
 
 A model-based agent can look good only because its model matches the simulator. So the hard task was
 also run in altered worlds, without retraining any agent (`python stress_test.py`, 100 held-out
-episodes each). An early run of this test showed that the agent trusted its learned speed too much (72 %
-success with wrong speeds). It now keeps at least 15 % uncertainty on the speed; that value was chosen on
-separate validation seeds.
+episodes each). The third column is the same planner with its doubts removed: it assumes a perfect
+array, no reflections and exactly the learned noise level.
 
-| World | Q-learning tracker | Belief planner |
-|---|---|---|
-| The task as defined | 0.58 (4 %) | 0.92 (99 %) |
-| User speed off by up to 30 % | 0.62 (5 %) | 0.90 (97 %) |
-| User also wanders by 0.5 deg rms per step | 0.60 (3 %) | 0.91 (98 %) |
-| SINR reports twice as noisy | 0.55 (5 %) | 0.82 (80 %) |
-| Interferer powers off by up to 3 dB | 0.56 (5 %) | 0.89 (97 %) |
-| Uncalibrated array, 10 deg rms per element | 0.52 (1 %) | 0.72 (40 %) |
-| 4-bit phase shifters (22.5 deg steps) | 0.53 (3 %) | 0.80 (63 %) |
-| Two reflections of the user, 10 dB below the direct path in total | 0.56 (4 %) | 0.73 (78 %) |
+| World | Q-learning tracker | Planner that trusts its array model | **Belief planner** |
+|---|---|---|---|
+| The task as defined | 0.58 (4 %) | 0.89 (98 %) | **0.92 (100 %)** |
+| User speed off by up to 30 % | 0.62 (5 %) | 0.87 (93 %) | **0.91 (97 %)** |
+| User also wanders by 0.5 deg rms per step | 0.60 (3 %) | 0.89 (95 %) | **0.90 (93 %)** |
+| SINR reports twice as noisy | 0.55 (5 %) | 0.83 (74 %) | **0.87 (85 %)** |
+| Interferer powers off by up to 3 dB | 0.56 (5 %) | 0.89 (97 %) | **0.90 (97 %)** |
+| Uncalibrated array, 10 deg rms per element | 0.52 (1 %) | 0.75 (53 %) | **0.84 (86 %)** |
+| 4-bit phase shifters (22.5 deg steps) | 0.53 (3 %) | 0.90 (99 %) | **0.91 (100 %)** |
+| Two reflections of the user, 10 dB below the direct path in total | 0.56 (4 %) | 0.75 (79 %) | **0.85 (91 %)** |
 
-The planner stays ahead in every world, but three of them hurt it clearly: an uncalibrated array,
-coarse phase shifters and reflections. All three break the clean array model it plans with.
+Keeping doubts about its own array model costs nothing on the normal task and helps clearly when the
+array has phase errors, when there are reflections and when the reports are noisy. Earlier runs of
+this test on the same episodes are what exposed the weak spots that this version fixes, so read the
+table as a comparison rather than as untouched test data. All settings were chosen on separate
+validation seeds.
 
 ![Scores in altered worlds](results/stress.png)
 
@@ -73,11 +77,11 @@ Hard task, 200 held-out episodes, one part removed at a time.
 
 | Variant | Score | Success |
 |---|---|---|
-| Full agent | 0.916 ± 0.007 | 99.5 % |
-| No global re-scan | 0.890 ± 0.018 | 92.5 % |
-| No exploration bonus | 0.910 ± 0.008 | 98.5 % |
-| Untrained world model | 0.814 ± 0.022 | 82.5 % |
-| Plans on one hypothesis | 0.876 ± 0.011 | 99 % |
+| Full agent | 0.920 ± 0.006 | 100 % |
+| No global re-scan | 0.907 ± 0.008 | 96 % |
+| No exploration bonus | 0.918 ± 0.006 | 97 % |
+| Untrained world model | 0.861 ± 0.011 | 92.5 % |
+| Plans on one hypothesis | 0.876 ± 0.007 | 100 % |
 
 ---
 
@@ -91,22 +95,27 @@ Hard task, 200 held-out episodes, one part removed at a time.
 
    | Learned from SINR reports (true value) | Starting guess | Easy | Medium | Hard |
    |---|---|---|---|---|
-   | User speed, deg per step | 1.0 ± 1.0 | 0.00 (0) | 0.80 (0.8) | 1.50 (1.5) |
-   | User power, dB | 10 ± 3 | 10.0 (10) | 10.0 (10) | 9.9 (10) |
-   | Interferer power, dB | 5 ± 5 | none | 5.0 (5) | 9.7 (10) |
-   | Report noise, dB | 1.0 | 0.06 (0) | 0.48 (0.5) | 0.97 (1.0) |
+   | User speed, deg per step | 1.0 ± 1.0 | 0.00 (0) | 0.80 (0.8) | 1.51 (1.5) |
+   | User power, dB | 10 ± 3 | 10.0 (10) | 10.0 (10) | 10.0 (10) |
+   | Interferer power, dB | 5 ± 5 | none | 5.1 (5) | 10.1 (10) |
+   | Report noise, dB | 1.0 | 0.03 (0) | 0.61 (0.5) | 1.08 (1.0) |
 
-2. **Infer the scene (every step).** A cloud of 3,000 hypotheses, each a complete scene (user position,
+2. **Infer the scene (every step).** A cloud of 2,000 hypotheses, each a complete scene (user position,
    direction, speed, interferer angles, powers), is re-weighted by how well it explains *all* reports
-   so far. A sector-wide re-scan of single angles gets the cloud out of wrong explanations.
+   so far. A sector-wide re-scan of single angles gets the cloud out of wrong explanations. Each
+   hypothesis also carries its own guess of what is imperfect: phase errors of the eight elements, the
+   strength of reflections and the report noise. So the agent works out during the episode how far
+   its array model can be trusted.
 3. **Plan the beam (every step).** The eight phases are chosen to maximise the expected reward over 128
    of those hypotheses, plus a small bonus for beams whose report will be informative. Nothing tells
-   the agent to place nulls; they appear once it is sure enough where the interferers are.
+   the agent to place nulls; they appear once it is sure enough where the interferers are. If the phase
+   shifters have few bits, it plans only with phases they can set.
 
 **What it is given:** the array geometry, the reward formula, the number of interferers, the ±60 deg
-sector, and that a user moves steadily and turns around at the sector edge. **What it is not given:**
-any angle, the speed, the powers, the noise level, or the reward during an episode (which would leak the
-noise-free SINR).
+sector, the resolution of the phase shifters, and that a user moves steadily and turns around at the
+sector edge. **What it is not given:**
+any angle, the speed, the powers, the noise level, the array errors, or the reward during an episode
+(which would leak the noise-free SINR).
 
 ### What is new here, and what is not
 
@@ -118,10 +127,11 @@ Both halves of the idea have been studied separately:
 * Learning beams that null interference with deep RL and no channel knowledge:
   [Zhang, Osman and Alkhateeb, 2022](https://arxiv.org/abs/2209.04509).
 
-This project joins them: one belief over the moving user **and** the unknown interferers, inferred
-from a single noisy SINR value per step, with a learned world model, and used to synthesise phase-only nulling
-beams within one 30-step episode. A short literature search did not turn up earlier work with this
-combination, but it was not a systematic review, so this is not a claim to be first.
+This project joins them: one belief over the moving user, the unknown interferers **and** the array's
+own imperfections, inferred from a single noisy SINR value per step, with a learned world model, and
+used to synthesise phase-only nulling beams within one 30-step episode. A short literature search did
+not turn up earlier work with this combination, but it was not a systematic review, so this is not a
+claim to be first.
 
 ---
 
@@ -223,9 +233,9 @@ pip install -r requirements.txt
 
 python inference.py --agent belief --task 6g_beamformer_hard   # watch the trained agent play
 
-python train.py           # train both learning agents and compare all agents (about 30 minutes on 2 cores)
+python train.py           # train both learning agents and compare all agents (about 25 minutes on 2 cores)
 python train.py --quick   # the same in a few minutes, written to results/quick/
-python stress_test.py     # altered worlds and ablations (about 30 minutes on 2 cores)
+python stress_test.py     # altered worlds and ablations (about 35 minutes on 2 cores)
 python visualization.py   # charts and beam-tracking GIFs in results/
 pytest                    # tests
 ```
@@ -237,7 +247,10 @@ uvicorn server.app:app --port 8000          # or: python server/app.py
 
 # or with Docker
 docker build -t beamformer-env .
-docker run -p 8000:8000 beamformer-env
+docker run --rm -p 8000:8000 beamformer-env
+
+# the image also contains the trained agent
+docker run --rm beamformer-env python inference.py --agent belief --task 6g_beamformer_hard --out ""
 ```
 
 Try an episode:
@@ -274,10 +287,10 @@ curl -X POST localhost:8000/step  -H "Content-Type: application/json" -d '{"epis
 ## Limitations and next steps
 
 * **Simulation only.** The results come from this simulator, not from radio hardware or measured channels.
-* **Array errors and reflections.** Success on the hard task falls to 40 % with 10 deg rms phase errors, 63 % with
-  4-bit phase shifters and 78 % with reflections. Adding the element errors and the extra paths to the
-  belief, and planning only with phases the hardware can set, are the next steps.
-* **Noise.** With reports twice as noisy, success on the hard task is 80 %.
+* **What still hurts.** Success on the hard task is 86 % with 10 deg rms phase errors, 91 % with
+  reflections and 85 % with reports twice as noisy. Phase errors belong to the hardware, not to the
+  episode, so learning them across episodes is the natural next step. Tracking the reflections as paths
+  of their own, instead of as a disturbance, is another.
 * **Scale.** One user, up to two interferers, and a linear array in one plane. More interferers need more
   hypotheses; a 2-D array adds elevation.
 * **Learned planner.** A neural policy trained to imitate the belief planner could run much faster.

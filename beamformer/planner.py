@@ -5,9 +5,8 @@ from __future__ import annotations
 import numpy as np
 
 from .env import REWARD_FLOOR_DB, TARGET_SINR_DB
-from .physics import N_ELEMENTS, steering_matrix
+from .physics import N_ELEMENTS
 
-_LEVELS = np.exp(1j * np.radians(np.arange(0, 360, 10)))
 _CODEBOOK = np.exp(-1j * np.pi * np.outer(np.sin(np.radians(np.arange(-60, 61, 5))), np.arange(N_ELEMENTS)))
 
 
@@ -23,27 +22,35 @@ def _objective(gain: np.ndarray, power: np.ndarray, sigma: float, beta: float) -
     return j
 
 
-def plan(angles: np.ndarray, power: np.ndarray, sigma: float, beta: float, previous: np.ndarray,
-         rng: np.random.Generator, starts: int = 4, sweeps: int = 2) -> np.ndarray:
-    """Phases (whole degrees) that maximise the objective over the sampled hypotheses."""
+def plan(response: np.ndarray, power: np.ndarray, sigma: float, beta: float, previous: np.ndarray,
+         rng: np.random.Generator, phase_bits: int = 0, starts: int = 4, sweeps: int = 2) -> np.ndarray:
+    """Phases (whole degrees) that maximise the objective over the sampled hypotheses.
+
+    `response` holds the array response toward every source, user first: (m, sources, elements).
+    With `phase_bits`, only the phases that such a phase shifter can set are used.
+    """
     n = N_ELEMENTS
-    a = steering_matrix(angles, n).astype(np.complex64)  # (m, sources, n)
+    a = response.astype(np.complex64)
     power = power.astype(np.float32)
-    k = min(24, len(angles))
+    k = min(24, len(a))
     cands = [_CODEBOOK, np.exp(1j * np.radians(previous))[None], _mvdr(a[:k], power[:k]),
              _mvdr_mean(a, power)[None]]
     if beta > 0:
         cands.append(np.exp(2j * np.pi * rng.random((12, n))))
-    w = (np.concatenate(cands) / np.sqrt(n)).astype(np.complex64)
+    step = 360.0 / 2 ** phase_bits if phase_bits else 10.0
+    w = np.concatenate(cands)
+    if phase_bits:
+        w = np.exp(1j * np.radians(np.rint(np.degrees(np.angle(w)) / step) * step))
+    w = (w / np.sqrt(n)).astype(np.complex64)
     e = np.einsum("msn,cn->cms", a, w)
     j = _objective(np.abs(e) ** 2, power, sigma, beta)
     top = np.argsort(-j)[:starts]
     w, e, j = w[top], e[top], j[top]
-    levels = (_LEVELS / np.sqrt(n)).astype(np.complex64)
+    levels = (np.exp(1j * np.radians(np.arange(0, 360, step))) / np.sqrt(n)).astype(np.complex64)
     for sweep in range(sweeps):
         for el in range(n):
             rest = e - w[:, None, None, el] * a[None, :, :, el]
-            if sweep == 0:
+            if sweep == 0 or phase_bits:
                 lv = np.broadcast_to(levels, (len(w), len(levels)))
             else:  # fine search around the current phase
                 lv = w[:, el:el + 1] * np.exp(1j * np.radians(np.arange(-9, 10, 1.5))).astype(np.complex64)
@@ -57,6 +64,8 @@ def plan(angles: np.ndarray, power: np.ndarray, sigma: float, beta: float, previ
             w[:, el] = new
             j = np.where(better, jt[rows, best], j)
     phase = np.degrees(np.angle(w[int(np.argmax(j))]))
+    if phase_bits:
+        phase = np.rint(phase / step) * step
     return np.mod(np.rint(phase), 360).astype(int)
 
 

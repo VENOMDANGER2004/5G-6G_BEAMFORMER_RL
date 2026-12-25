@@ -1,6 +1,6 @@
 """Train the learning agents and compare every agent on held-out episodes.
 
-    python train.py                 # full run, about 30 minutes on 2 CPU cores
+    python train.py                 # full run, about 25 minutes on 2 CPU cores
     python train.py --quick         # smaller run for a fast check (writes to results/quick/)
 
 Writes
@@ -61,7 +61,7 @@ def record_episode(task: str, agent: BeliefPlanner, seed: int) -> list:
     agent.begin(obs)
     while not done:
         user = np.percentile(agent.belief.user_now(agent.moves), [5, 50, 95])
-        inter = np.percentile(agent.belief.x[3], [5, 50, 95], axis=0).T
+        inter = np.percentile(agent.belief.x.inter, [5, 50, 95], axis=0).T
         user_deg = env.user_deg
         obs, reward, done, _ = env.step(agent.act(obs))
         agent.observe(obs, reward)

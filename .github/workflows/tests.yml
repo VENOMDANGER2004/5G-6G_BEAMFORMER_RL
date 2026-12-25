@@ -16,5 +16,26 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
+      - run: ruff check .
       - run: pytest -q
       - run: python inference.py --dry-run --out ""
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t beamformer-env .
+      - name: Start the server and wait until it is healthy
+        run: |
+          docker run -d --name env -p 8000:8000 beamformer-env
+          for i in $(seq 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf localhost:8000/tasks
+      - name: Play one episode with the trained agent, inside the container and against its server
+        run: |
+          docker exec -e ENV_BASE_URL=http://127.0.0.1:8000 env \
+            python inference.py --agent belief --task 6g_beamformer_hard --out "" | tee log.txt
+          grep -q "^\[END\] success=true" log.txt
+      - name: Show the server log if something failed
+        if: failure()
+        run: docker logs env

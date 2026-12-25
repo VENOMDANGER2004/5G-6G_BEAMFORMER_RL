@@ -23,6 +23,8 @@ from beamformer.model_based import BeliefPlanner
 from beamformer.stress import STRESS, StressEnv
 
 TASK = "6g_beamformer_hard"
+# A planner that assumes a perfect array, no reflections and exactly the learned noise level.
+TRUSTING = FilterConfig(array_error_deg=0.0, noise_spread=0.0, scatter_db=-90.0, scatter_spread_db=0.0)
 
 
 def main() -> None:
@@ -32,22 +34,25 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     args = ap.parse_args()
 
-    planner = BeliefPlanner.for_task(TASK)
     q_agent = QLearningTracker(QTable.load(ROOT / "models" / f"q_learning_{TASK}.json"))
     with Pool(args.workers) as pool:
         rows = []
         for name, stress in STRESS.items():
-            for agent in (SweepAndTrack(), q_agent, planner):
+            # The resolution of a phase shifter is on its data sheet, so the planner is told about it.
+            planner = BeliefPlanner.for_task(TASK, phase_bits=stress.phase_bits)
+            naive = BeliefPlanner.for_task(TASK, phase_bits=stress.phase_bits, config=TRUSTING)
+            naive.name = "Belief planner, trusts its array model"
+            for agent in (SweepAndTrack(), q_agent, naive, planner):
                 r = evaluate(agent, TASK, list(TEST_SEEDS)[: args.tests], env=StressEnv(TASK, name), run_map=pool.map)
                 rows.append({"world": name, "description": stress.description, "agent": agent.name,
                              "episodes": args.tests, **r})
-                print(f"{name:12s} {agent.name:32s} score {r['score_mean']:.3f} +/- {r['score_ci95']:.3f}  "
+                print(f"{name:12s} {agent.name:40s} score {r['score_mean']:.3f} +/- {r['score_ci95']:.3f}  "
                       f"success {100 * r['success_rate']:5.1f}%", flush=True)
         write_csv(ROOT / "results" / "stress.csv", rows)
 
         base = FilterConfig()
         variants = {
-            "Full agent": planner,
+            "Full agent": BeliefPlanner.for_task(TASK),
             "No global re-scan": BeliefPlanner.for_task(TASK, config=replace(base, rescan=0)),
             "No exploration bonus": BeliefPlanner.for_task(TASK, beta=0.0),
             "Untrained world model": BeliefPlanner(WorldModel()),

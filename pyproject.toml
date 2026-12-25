@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 agent = ["openai>=1.30"]
 viz = ["matplotlib>=3.7", "pillow>=10"]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
 
 [project.scripts]
 server = "server.app:main"

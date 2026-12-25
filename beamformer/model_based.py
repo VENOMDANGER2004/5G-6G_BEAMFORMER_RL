@@ -35,9 +35,9 @@ class BeliefPlanner(Agent):
     name = "Belief planner (model-based RL)"
 
     def __init__(self, model: Optional[WorldModel] = None, config: FilterConfig = FilterConfig(),
-                 hypotheses: int = 128, beta: float = 0.05, seed: int = 0):
+                 hypotheses: int = 128, beta: float = 0.05, phase_bits: int = 0, seed: int = 0):
         self.model, self.config = model or WorldModel(), config
-        self.hypotheses, self.beta, self.seed = hypotheses, beta, seed
+        self.hypotheses, self.beta, self.phase_bits, self.seed = hypotheses, beta, phase_bits, seed
 
     @classmethod
     def for_task(cls, task_name: str, **kwargs) -> "BeliefPlanner":
@@ -50,8 +50,9 @@ class BeliefPlanner(Agent):
         self.belief.update(weights(obs.phases), 0, obs.sinr_db)
 
     def act(self, obs) -> List[int]:
-        angles, power = self.belief.sample(self.hypotheses, self.moves)
-        phases = plan(angles, power, self.belief.sigma, self.beta, np.asarray(obs.phases), self.belief.rng)
+        response, power = self.belief.sample(self.hypotheses, self.moves)
+        phases = plan(response, power, self.belief.sigma, self.beta, np.asarray(obs.phases), self.belief.rng,
+                      self.phase_bits)
         return [int(p) for p in phases]
 
     def observe(self, obs, reward):
@@ -65,7 +66,7 @@ def _episode_summary(args) -> Dict[str, object]:
     agent = BeliefPlanner(model, config, seed=seed)
     result = run_episode(BeamformerEnv(task), agent, seed)
     belief = agent.belief
-    speed, power = belief.x[2], belief.x[4]
+    speed, power = belief.x.speed, belief.x.power
     out = {"score": result.score, "noise": belief.residual_db() ** 2,
            "speed": (speed.mean(), speed.var()), "user_power": (power[:, 0].mean(), power[:, 0].var())}
     if belief.n_int:

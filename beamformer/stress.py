@@ -67,7 +67,8 @@ class StressEnv(BeamformerEnv):
         phases = np.asarray(self.phases, dtype=float)
         if s.phase_bits:
             step = 360.0 / 2 ** s.phase_bits
-            phases = np.rint(phases / step) * step
+            phases = np.mod(np.rint(phases / step) * step, 360.0)
+            self.phases = [int(round(p)) for p in phases]  # the observation reports what was applied
         w = weights(phases) * self._element_error
         channel = steering_matrix(np.array(self.user_deg)) + self._echo_amp @ steering_matrix(self._echo_deg)
         signal = undb(USER_POWER_DB) * np.abs(channel @ w) ** 2
