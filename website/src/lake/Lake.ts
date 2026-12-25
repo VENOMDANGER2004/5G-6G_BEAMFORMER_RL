@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import letters from "@/data/letters.json";
+import { Pace } from "@/lib/pace";
 import { N, steer } from "@/lib/physics";
 import { flyFragment, flyVertex, skyFragment, skyVertex, waterFragment, waterVertex } from "./shaders";
 import type { Shot } from "./shots";
@@ -60,8 +61,7 @@ export class Lake {
   private last = 0;
   private raf = 0;
   private size = { w: 1, h: 1, ratio: 1 };
-  private quality = 1;
-  private slow = 0;
+  private pace = new Pace();
   private now = { phase: new Array<number>(N).fill(0), amp: new Array<number>(N).fill(0), lantern: 0, boats: 0, flies: 0, spread: 1, crest: 0, angle: 0, boatAngle: [-40, 40], touch: 0 };
   private eye = new THREE.Vector3();
   private look = new THREE.Vector3();
@@ -306,7 +306,7 @@ export class Lake {
     const w = this.canvas.clientWidth || innerWidth;
     const h = this.canvas.clientHeight || innerHeight;
     const cap = w < 800 ? 1.6 : 1.5;
-    const ratio = Math.min(devicePixelRatio, cap) * this.quality;
+    const ratio = Math.min(devicePixelRatio, cap) * this.pace.quality;
     if (w === this.size.w && h === this.size.h && ratio === this.size.ratio) return;
     this.size = { w, h, ratio };
     this.renderer.setPixelRatio(ratio);
@@ -335,19 +335,13 @@ export class Lake {
   // ----- one frame -----
   private tick = (t: number) => {
     this.raf = requestAnimationFrame(this.tick);
-    const dt = Math.min((t - this.last) / 1000, 0.1);
+    const gap = (t - this.last) / 1000;
+    const dt = Math.min(gap, 0.1);
     this.last = t;
     this.onFrame?.(this);
     if (!this.visible || document.hidden) return;
     // Lower the resolution if the device cannot keep up, once it has had time to settle.
-    if (this.clock > 2) {
-      this.slow = damp(this.slow, dt > 0.026 ? 1 : 0, 1.2, dt);
-      if (this.slow > 0.75 && this.quality > 0.55) {
-        this.quality -= 0.15;
-        this.slow = 0;
-        this.resize();
-      }
-    }
+    if (this.clock > 2 && this.pace.frame(gap)) this.resize();
     this.clock += dt;
     this.step(dt, false);
   };

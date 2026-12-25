@@ -6,7 +6,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "art": "node scripts/make-machine.mjs && node --experimental-strip-types scripts/render-contact-sheet.mjs",
-    "test": "node --experimental-strip-types scripts/check-physics.mjs"
+    "test": "node --experimental-strip-types scripts/check-physics.mjs && node --experimental-strip-types scripts/check-pace.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
