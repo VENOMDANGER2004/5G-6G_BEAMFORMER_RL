@@ -12,9 +12,10 @@ const CREDITS: [name: string, href: string, use: string][] = [
   ["p5.js", "https://p5js.org", "the pond"],
   ["Motion", "https://motion.dev", "menus and small changes"],
   ["beUI", "https://beui.dev", "the wave sliders"],
-  ["Magic UI", "https://magicui.design", "the counting number"],
+  ["Magic UI", "https://magicui.design", "the counting number and the phone"],
   ["Horizon UI", "https://horizon-ui.com", "the progress bars"],
   ["Anatomy", "https://github.com/wheresryan22/anatomy", "the drawing of the machine"],
+  ["Rocketbox", "https://github.com/microsoft/Microsoft-Rocketbox", "the people on the street, by Microsoft"],
   ["Unslop", "https://github.com/heydamir/unslop", "the design review"],
 ];
 

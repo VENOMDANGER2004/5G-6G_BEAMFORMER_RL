@@ -232,8 +232,8 @@ export function Story() {
             <a className="button" href="#one">
               Watch the story
             </a>
-            <a className="link" href="#play">
-              Skip to the game
+            <a className="link" href="#in-real-life">
+              See it in real life
             </a>
           </div>
         </div>
