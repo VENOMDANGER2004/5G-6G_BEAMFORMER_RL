@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { Menu, Smartphone, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { input } from "@/lib/stage";
@@ -75,6 +75,10 @@ export function Header() {
       <a className="nav-repo" href={REPO}>
         GitHub
       </a>
+      <a className="nav-street" href="#in-real-life">
+        <Smartphone size={16} aria-hidden="true" />
+        In real life
+      </a>
       <button ref={button} className="nav-button" type="button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((v) => !v)}>
         {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
@@ -90,7 +94,7 @@ export function Header() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
           >
-            {[...LINKS, [REPO, "GitHub"]].map(([href, label]) => (
+            {[...LINKS, ["#in-real-life", "In real life"], [REPO, "GitHub"]].map(([href, label]) => (
               <a key={href} href={href} onClick={() => setOpen(false)}>
                 {label}
               </a>

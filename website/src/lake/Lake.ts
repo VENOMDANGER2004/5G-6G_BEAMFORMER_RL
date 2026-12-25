@@ -38,6 +38,8 @@ export class Lake {
   /** 0: letters under water, 1: standing. */
   rise = new Array<number>(N).fill(0);
   visible = true;
+  /** True while the street view lies on top. */
+  covered = false;
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -339,7 +341,7 @@ export class Lake {
     const dt = Math.min(gap, 0.1);
     this.last = t;
     this.onFrame?.(this);
-    if (!this.visible || document.hidden) return;
+    if (!this.visible || this.covered || document.hidden) return;
     // Lower the resolution if the device cannot keep up, once it has had time to settle.
     if (this.clock > 2 && this.pace.frame(gap)) this.resize();
     this.clock += dt;
